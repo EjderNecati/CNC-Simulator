@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Atölye Simülatörü: Ultimate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&family=Press+Start+2P&display=swap"
+        rel="stylesheet">
+    <style>
+        /* CORE RESET & MOBILE FIXES */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #050505;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        /* UI LAYERS */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2000;
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* MAIN MENU */
+        #main-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a2327 0%, #000000 100%);
+            z-index: 5000;
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .title-text {
+            font-size: 48px;
+            font-weight: 900;
+            color: #FFF;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 0 #000;
+            -webkit-text-stroke: 2px black;
+            text-align: center;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #78909C;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            background: rgba(30, 40, 50, 0.95);
+            padding: 12px 20px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #ECEFF1;
+            font-weight: 700;
+            font-size: 16px;
+            border: 3px solid #000;
+            box-shadow: 0 6px 0 #000;
+        }
+
+        .green-text {
+            color: #00E676;
+        }
+
+        #hunger-container {
+            width: 100px;
+            height: 12px;
+            background: #263238;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            border: 2px solid #000;
+        }
+
+        #hunger-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #66BB6A, #43A047);
+            transition: width 0.3s;
+        }
+
+        .rep-badge {
+            color: #FFD700;
+            text-shadow: 2px 2px 0 #000;
+            margin-left: 12px;
+            font-size: 18px;
+        }
+
+        #mute-btn {
+            font-size: 24px;
+            cursor: pointer;
+            margin-left: 15px;
+        }
+
+        /* CONTROLS */
+        #joystick-wrapper {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            width: 120px;
+            height: 120px;
+            z-index: 3000;
+            pointer-events: auto;
+        }
+
+        #action-btn {
+            position: absolute;
+            bottom: 50px;
+            right: 50px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #FF8C00;
+            z-index: 3000;
+            pointer-events: auto;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 900;
+            color: white;
+            cursor: pointer;
+            border: 4px solid #000;
+            box-shadow: 0 8px 0 #000, inset 0 10px 20px rgba(255, 255, 255, 0.3);
+            animation: pulse 1.5s infinite;
+            transition: transform 0.1s;
+        }
+
+        #action-btn::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 20%;
+            width: 60%;
+            height: 30%;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        #action-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #000;
+        }
+
+        /* MODALS */
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            pointer-events: auto;
+            backdrop-filter: blur(4px);
+        }
+
+        .panel {
+            background: #263238;
+            border: 4px solid #000;
+            border-radius: 20px;
+            padding: 24px;
+            width: 340px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: 10px 10px 0 #000;
+        }
+
+        /* CNC SPECIFIC */
+        .screen {
+            background: #000;
+            color: #00E676;
+            font-family: 'Consolas', monospace;
+            padding: 15px;
+            border: 4px solid #455A64;
+            margin-bottom: 12px;
+            white-space: pre-wrap;
+            font-size: 14px;
+            line-height: 1.5;
+            border-radius: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        label {
+            font-size: 14px;
+            color: #FFF;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        input,
+        select {
+            background: #37474F;
+            border: 3px solid #000;
+            color: white;
+            padding: 10px;
+            font-size: 16px;
+            width: 80px;
+            text-align: center;
+            border-radius: 8px;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 700;
+        }
+
+        select {
+            width: 200px;
+            text-align: left;
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 16px;
+            border: 3px solid #000;
+            font-weight: 900;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            margin-top: 10px;
+            transition: transform 0.1s;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #000;
+        }
+
+        .btn-green {
+            background: #2E7D32;
+        }
+
+        .btn-red {
+            background: #C62828;
+        }
+
+        .btn-orange {
+            background: #EF6C00;
+        }
+
+        .btn-blue {
+            background: #1565C0;
+        }
+
+        /* SPECIAL MODALS */
+        .paper-modal {
+            background: #FAFAFA;
+            color: #212121;
+            border: 4px solid #000;
+            box-shadow: 10px 10px 0 #000;
+            width: 340px;
+            text-align: left;
+            padding: 30px;
+            position: relative;
+            transform: rotate(-1deg);
+            border-radius: 5px;
+        }
+
+        .stamp {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            color: #D32F2F;
+            border: 5px solid #D32F2F;
+            padding: 5px 15px;
+            font-weight: 900;
+            opacity: 0.8;
+            transform: rotate(-15deg);
+            font-family: sans-serif;
+            font-size: 18px;
+        }
+
+        .report-modal {
+            background: #121212;
+            border: 4px solid #000;
+            border-radius: 20px;
+            padding: 30px;
+            width: auto;
+            min-width: 320px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 15px 15px 0 #000;
+        }
+
+        .report-row {
+            display: flex;
+            justify-content: space-between;
+            width: 280px;
+            border-bottom: 2px dashed #444;
+            padding: 10px 0;
+            font-size: 18px;
+        }
+
+        .val {
+            font-family: 'Rubik', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+        }
+
+        /* TUTORIAL TOOLTIP */
+        .tutorial-tip {
+            position: absolute;
+            background: white;
+            color: black;
+            padding: 15px 20px;
+            border-radius: 15px;
+            font-weight: 900;
+            font-size: 16px;
+            pointer-events: none;
+            box-shadow: 5px 5px 0 #000;
+            border: 3px solid #000;
+            z-index: 2800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        .tutorial-tip::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            margin-left: -10px;
+            border-width: 12px 12px 0;
+            border-style: solid;
+            border-color: #000 transparent transparent;
+        }
+
+        @keyframes bounce {
+            from {
+                transform: translateY(0);
+            }
+
+            to {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* PARTICLES & FLOAT TEXT */
+        .float-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 26px;
+            text-shadow: 3px 3px 0 #000;
+            -webkit-text-stroke: 1px black;
+            animation: floatUp 1.2s ease-out forwards;
+            pointer-events: none;
+            z-index: 2500;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.8);
+                opacity: 0;
+            }
+
+            20% {
+                opacity: 1;
+                transform: translateY(-10px) scale(1.1);
+            }
+
+            100% {
+                transform: translateY(-60px) scale(0.9);
+                opacity: 0;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
+</head>
+
+<body>
+
+    <div id="main-menu">
+        <div class="title-text">ATÖLYE<br>SİMÜLATÖRÜ</div>
+        <div class="subtitle">ULTIMATE EDITION</div>
+        <button id="btn-play" class="btn btn-green" style="width:220px; font-size:22px; padding:20px;">DÜKKANI
+            AÇ</button>
+        <button id="btn-reset-save" class="btn btn-red"
+            style="width:160px; margin-top:30px; font-size:12px; background:#333; box-shadow:none;">KAYDI
+            SIFIRLA</button>
+    </div>
+
+    <div id="ui-layer">
+        <div id="hud" class="interactive">
+            <div style="min-width: 90px;"><span id="txt-day">Day 1</span> | 🕖 <span id="val-time">08:00</span></div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <span id="hunger-container">
+                    <div id="hunger-bar"></div>
+                </span> 🍎
+            </div>
+            <div style="text-align: right;">
+                <span class="green-text">💵 <span id="val-money">0</span> TL</span>
+                <span class="rep-badge">👑 <span id="val-rep">0</span></span>
+                <span id="mute-btn">🔊</span>
+            </div>
+        </div>
+
+        <div id="joystick-wrapper" class="interactive"></div>
+        <div id="action-btn" class="interactive">ACTION</div>
+        <div id="tutorial-pop" class="tutorial-tip" style="display:none;"></div>
+
+        <!-- CNC MODAL -->
+        <div id="cnc-modal" class="modal">
+            <div class="panel">
+                <div style="text-align:center; font-weight:900; color:#B0BEC5; margin-bottom:5px; font-size:14px;">CNC
+                    KONTROL PANELTİ</div>
+                <div id="job-screen" class="screen"></div>
+                <div class="input-group"><label>MAT</label> <select id="inp-mat"></select></div>
+                <div class="input-group"><label>X</label> <input id="inp-x" type="number" placeholder="0"></div>
+                <div class="input-group"><label>Y</label> <input id="inp-y" type="number" placeholder="0"></div>
+                <div class="input-group"><label>Z</label> <input id="inp-z" type="number" placeholder="0"></div>
+                <button id="btn-start" class="btn btn-green">KESİMİ BAŞLAT</button>
+                <button id="btn-close" class="btn btn-red">İPTAL</button>
+            </div>
+        </div>
+
+        <!-- SCOLD MODAL -->
+        <div id="scold-modal" class="modal">
+            <div class="panel" style="border-color:#C62828">
+                <div
+                    style="color:#FF5252; font-size:20px; text-transform:uppercase; text-align:center; font-weight:900;">
+                    PERSONEL HATASI!</div>
+                <div style="text-align:center; color:#B0BEC5; font-size:14px;">Hatalı üretim tespit edildi.<br>Müdahale
+                    et:</div>
+
+                <button id="btn-opt-a" class="btn btn-green" style="font-size:14px">A) Daha dikkatli olalım.</button>
+                <button id="btn-opt-b" class="btn btn-orange" style="font-size:14px">B) Gözüm üzerinde!</button>
+                <button id="btn-opt-c" class="btn btn-red" style="font-size:14px">C) Parçanın anasını siktin!</button>
+
+                <button id="btn-scold-close" class="btn"
+                    style="background:#263238; border:1px solid #555; margin-top:10px;">Vazgeç</button>
+            </div>
+        </div>
+
+        <!-- LAWSUIT MODAL -->
+        <div id="lawsuit-modal" class="modal">
+            <div class="paper-modal">
+                <div class="stamp">TEBLİGAT</div>
+                <h2 style="text-align:center; margin-top:0;">MAHKEME CELBİ</h2>
+                <p>Sayın İşletme Sahibi,<br><br>Personelinize karşı kullandığınız uygunsuz ifadeler ve mobbing nedeniyle
+                    aleyhinize açılan tazminat davası sonuçlanmıştır.</p>
+                <p style="text-align:right; font-weight:bold; font-size:18px; margin-top:20px;">ÖDENECEK: 10.000 TL</p>
+                <button id="btn-pay-law" class="btn btn-red" style="width:100%; margin-top:20px;">CEZAYI ÖDE</button>
+            </div>
+        </div>
+
+        <!-- REPORT MODAL -->
+        <div id="report-modal" class="modal">
+            <div class="report-modal">
+                <h1 style="color:white; letter-spacing:4px; font-size:32px;">GÜN SONU</h1>
+                <div class="report-row"><span style="color:#B0BEC5">Gelirler:</span> <span class="val"
+                        style="color:#00E676" id="rep-inc">+0</span></div>
+                <div class="report-row"><span style="color:#B0BEC5">Giderler:</span> <span class="val"
+                        style="color:#FF9800" id="rep-exp">-0</span></div>
+                <div class="report-row"><span style="color:#B0BEC5">Cezalar:</span> <span class="val"
+                        style="color:#F44336" id="rep-pen">-0</span></div>
+                <hr style="width:280px; border-color:#333;">
+                <div class="report-row"><span style="color:white; font-size:20px;">KASA:</span> <span class="val"
+                        style="color:#00E676; font-size:24px;" id="rep-net">0 TL</span></div>
+                <button id="btn-next-day" class="btn btn-green"
+                    style="margin-top:40px; width:240px; font-size:20px;">DÜKKANI KAPAT</button>
+            </div>
+        </div>
+
+        <!-- BANKRUPT MODAL -->
+        <div id="bankrupt-modal" class="modal" style="background:linear-gradient(to bottom, #1a0000, #000);">
+            <div class="report-modal">
+                <h1 style="color:#D32F2F; font-size:56px; margin:0; text-shadow:0 0 30px #D32F2F;">İFLAS!</h1>
+                <p style="color:#E57373; font-size:18px;">Borçlar yüzünden dükkana el konuldu.</p>
+                <p style="color:#FFF; font-size:24px; font-weight:bold; letter-spacing:5px;">GAME OVER</p>
+                <button id="btn-restart" class="btn btn-red" style="margin-top:30px; width:220px;">YENİDEN
+                    BAŞLA</button>
+            </div>
+        </div>
+
+        <div id="float-container" style="position: absolute; top:0; left:0; width:100%; height:100%;"></div>
+    </div>
+
+    <script>
+        // --- SOUND SYSTEM ---
+        const SoundManager = {
+            ctx: null, motorOsc: null, muted: false,
+            init: function () { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            resume: function () { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+            toggle: function () { this.muted = !this.muted; document.getElementById('mute-btn').innerText = this.muted ? '🔇' : '🔊'; },
+            playTone: function (f, type, dur, vol, slide) {
+                if (this.muted) return; if (!this.ctx) this.init(); this.resume();
+                const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+                o.type = type; o.frequency.setValueAtTime(f, this.ctx.currentTime);
+                if (slide) o.frequency.linearRampToValueAtTime(slide, this.ctx.currentTime + dur);
+                g.gain.setValueAtTime(vol, this.ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + dur);
+                o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime + dur);
+            },
+            playClick: function () { this.playTone(800, 'sine', 0.1, 0.1); },
+            playSuccess: function () { if (this.muted) return; this.playTone(523, 'sine', 0.1, 0.1); setTimeout(() => this.playTone(659, 'sine', 0.2, 0.1), 100); },
+            playError: function () { this.playTone(150, 'sawtooth', 0.3, 0.2, 50); },
+            playEating: function () { if (this.muted) return; if (!this.ctx) this.init(); const b = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.1, this.ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = Math.random() * 2 - 1; const s = this.ctx.createBufferSource(); s.buffer = b; const g = this.ctx.createGain(); g.gain.setValueAtTime(0.1, this.ctx.currentTime); g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.1); s.connect(g); g.connect(this.ctx.destination); s.start(); },
+            startMotor: function () { if (this.muted) return; if (!this.ctx) this.init(); this.resume(); if (this.motorOsc) return; this.motorOsc = this.ctx.createOscillator(); const g = this.ctx.createGain(); this.motorOsc.type = 'square'; this.motorOsc.frequency.value = 40; g.gain.value = 0.04; this.motorOsc.connect(g); g.connect(this.ctx.destination); this.motorOsc.start(); },
+            stopMotor: function () { if (this.motorOsc) { this.motorOsc.stop(); this.motorOsc = null; } }
+        };
+
+        // --- GAME DATA ---
+        const ClientDB = { t1: ["Mahalle Marangozu", "Çırak Mobilya", "Köşe Yapı", "Suntalam A.Ş.", "Talaş Ticaret"], t2: ["Özen Dekor", "Klasik Mobilya", "Vizyon Tasarım", "Prestij Mutfak", "Sağlam Raf"], t3: ["Mega İnşaat", "Elite Interiors", "Grand Ofis", "Lüks Panel", "Tekno Ahşap"], t4: ["AeroTech", "FutureForm", "Global Marin", "Titanyum", "Orbit Uzay"] };
+        const State = { day: 1, time: 480, money: 10000, hunger: 100, reputation: 0, isPaused: true, stats: { income: 0, expense: 0, penalty: 0 }, inputBlocked: false, activeJob: null, sockets: [], tutorialStep: 0 };
+
+        const SaveSystem = {
+            save: () => localStorage.setItem('workshop_save_gold', JSON.stringify({ m: State.money, r: State.reputation, d: State.day, h: State.hunger, s: State.sockets.map(s => ({ id: s.id, x: s.x, y: s.y, state: s.state })), t: State.tutorialStep })),
+            load: () => { const d = JSON.parse(localStorage.getItem('workshop_save_gold')); if (d) { State.money = d.m; State.reputation = d.r; State.day = d.d; State.hunger = d.h; State.sockets = d.s; State.tutorialStep = d.t || 0; return true; } return false; },
+            reset: () => { localStorage.removeItem('workshop_save_gold'); location.reload(); }
+        };
+        const Economy = {
+            addIncome: (a) => { State.money += a; State.stats.income += a; updateHUD(); SoundManager.playSuccess(); },
+            addExpense: (a) => { State.money -= a; State.stats.expense += a; updateHUD(); SoundManager.playClick(); },
+            addPenalty: (a) => { State.money -= a; State.stats.penalty += a; updateHUD(); SoundManager.playError(); },
+            addRep: (a) => { State.reputation += a; updateHUD(); }
+        };
+        function updateHUD() {
+            document.getElementById('val-money').innerText = State.money; document.getElementById('val-time').innerText = `${Math.floor(State.time / 60).toString().padStart(2, '0')}:${(State.time % 60).toString().padStart(2, '0')}`;
+            document.getElementById('hunger-bar').style.width = State.hunger + "%"; document.getElementById('txt-day').innerText = "Day " + State.day; document.getElementById('val-rep').innerText = State.reputation;
+        }
+
+        // --- ENGINE ---
+        // MATERIALS DB
+        const MATERIALS = [
+            { id: 'mdf', n: 'MDF 18mm', c: '#8D6E63' }, // Brown
+            { id: 'sunta', n: 'Sunta 18mm', c: '#D7CCC8' }, // Light Beige
+            { id: 'poly', n: 'Polietilen', c: '#ECEFF1' }, // White
+            { id: 'solid', n: 'Solid Poly', c: '#90CAF9' }, // Blue Glassy
+            { id: 'kest', n: 'Kestamit', c: '#F48FB1' } // Pinkish
+        ];
+
+        class AssetFactory {
+            static init(s) {
+                this.scene = s; this.cF('floor'); this.cM('machine'); this.cT('table'); this.cH('player', 0x29B6F6); this.cH('worker_1', 0x66BB6A); this.cH('worker_2', 0xFFA726); this.cH('worker_3', 0xAB47BC); this.cLG(); this.cSpark(); this.cDust(); this.cDoor('door'); this.cOffice('office'); this.cDining('dining'); this.cHazard('hazard'); this.cScrap('scrap'); this.cSawdust('sawdust'); this.cCabinet('cabinet');
+                // Stock Shelves
+                MATERIALS.forEach(m => this.cShelf('shelf_' + m.id, m.c));
+            }
+            static cSpark() { if (this.scene.textures.exists('spark')) return; const c = document.createElement('canvas'); c.width = 4; c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#FFF'; x.fillRect(0, 0, 4, 4); this.scene.textures.addCanvas('spark', c); }
+            static cDust() { if (this.scene.textures.exists('dust')) return; const c = document.createElement('canvas'); c.width = 8; c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#FFF'; x.beginPath(); x.arc(4, 4, 4, 0, Math.PI * 2); x.fill(); this.scene.textures.addCanvas('dust', c); }
+            static cLG() { if (this.scene.textures.exists('light_grad')) return; const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); this.scene.textures.addCanvas('light_grad', c); }
+
+            // HAZARD ZONE (Floor Marking)
+            static cHazard(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 140; c.height = 140; const x = c.getContext('2d');
+                x.fillStyle = '#FFEB3B'; x.fillRect(0, 0, 140, 140); // Yellow Base
+                x.lineWidth = 4; x.strokeStyle = '#000';
+                x.beginPath();
+                for (let i = -140; i < 140; i += 20) { x.moveTo(i, 0); x.lineTo(i + 140, 140); } // Diagonals
+                x.stroke();
+                x.strokeRect(0, 0, 140, 140); // Border
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // SCRAP PILE
+            static cScrap(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 60; c.height = 60; const x = c.getContext('2d');
+                x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 4; x.lineWidth = 2; x.strokeStyle = '#3E2723';
+                const p = (c, w, h, R) => { x.save(); x.translate(30, 30); x.rotate(R); x.fillStyle = c; x.fillRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2, -h / 2, w, h); x.restore(); };
+                p('#8B4513', 50, 10, 0.2); p('#DEB887', 50, 12, -0.4); p('#DEB887', 40, 10, 0.8);
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // SAWDUST PILE
+            static cSawdust(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d');
+                x.fillStyle = '#FFD700';
+                for (let i = 0; i < 20; i++) { x.beginPath(); x.arc(20 + Math.random() * 20 - 10, 20 + Math.random() * 20 - 10, 2 + Math.random() * 3, 0, Math.PI * 2); x.fill(); }
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // TOOL CABINET
+            static cCabinet(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 60; c.height = 120; const x = c.getContext('2d');
+                x.lineWidth = 3; x.strokeStyle = '#000';
+                x.fillStyle = '#C62828'; x.fillRect(5, 5, 50, 110); x.strokeRect(5, 5, 50, 110); // Red Body
+                x.fillStyle = '#B0BEC5'; // Drawers
+                for (let i = 0; i < 4; i++) { x.fillRect(10, 15 + i * 25, 40, 20); x.strokeRect(10, 15 + i * 25, 40, 20); x.fillStyle = '#000'; x.fillRect(25, 22 + i * 25, 10, 4); x.fillStyle = '#B0BEC5'; }
+                // Side depth
+                x.fillStyle = '#8E0000'; x.beginPath(); x.moveTo(55, 5); x.lineTo(60, 10); x.lineTo(60, 115); x.lineTo(55, 115); x.fill(); x.stroke();
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // MATERIAL SHELF
+            static cShelf(k, col) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 100; c.height = 140; const x = c.getContext('2d');
+                x.fillStyle = '#455A64'; x.fillRect(0, 0, 100, 140); // Rack Frame
+                x.strokeStyle = '#263238'; x.lineWidth = 4; x.strokeRect(0, 0, 100, 140);
+                // Stacked Sheets
+                x.fillStyle = col;
+                for (let i = 0; i < 8; i++) {
+                    x.fillRect(10, 10 + i * 15, 80, 10);
+                    x.strokeRect(10, 10 + i * 15, 80, 10);
+                }
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // CONCRETE FLOOR (Solid Grey)
+            static cF(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+                x.fillStyle = '#505050'; x.fillRect(0, 0, 64, 64); // Smooth Concrete
+                // Subtle noise
+                for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; x.fillRect(Math.random() * 64, Math.random() * 64, 2, 2); }
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // CARTOON INDUSTRIAL MACHINE
+            static cM(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 100; c.height = 100; const x = c.getContext('2d');
+                // Shadow
+                x.fillStyle = 'rgba(0,0,0,0.5)'; x.beginPath(); x.ellipse(50, 92, 40, 8, 0, 0, Math.PI * 2); x.fill();
+                // Body
+                x.lineWidth = 4; x.strokeStyle = '#000'; x.lineJoin = 'round';
+                x.fillStyle = '#546E7A'; x.beginPath(); x.roundRect(5, 5, 90, 90, 12); x.fill(); x.stroke();
+                x.fillStyle = '#455A64'; x.beginPath(); x.roundRect(65, 5, 30, 90, { topRight: 12, bottomRight: 12 }); x.fill(); x.stroke(); // Side shading
+                // Screen area
+                x.fillStyle = '#111'; x.beginPath(); x.roundRect(15, 15, 60, 40, 4); x.fill();
+                x.fillStyle = '#00E676'; x.beginPath(); x.roundRect(18, 18, 54, 34, 2); x.fill(); // Screen glow
+                x.strokeStyle = '#003300'; x.lineWidth = 2; x.strokeRect(18, 18, 54, 34); // Screen border
+                // Safety lines
+                x.strokeStyle = 'rgba(33,150,243,0.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(15, 65); x.lineTo(75, 65); x.moveTo(15, 75); x.lineTo(75, 75); x.stroke();
+                // Button
+                x.fillStyle = '#F44336'; x.beginPath(); x.arc(85, 25, 6, 0, Math.PI * 2); x.fill(); x.stroke();
+
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // INDUSTRIAL ROLL-UP DOOR (NORTH EXIT)
+            static cDoor(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 300; c.height = 120; const x = c.getContext('2d');
+                x.fillStyle = '#263238'; x.fillRect(0, 0, 300, 120); // Frame
+                x.fillStyle = '#37474F'; x.fillRect(10, 10, 280, 100); // Slats Base
+                x.strokeStyle = '#546E7A'; x.lineWidth = 2;
+                for (let i = 0; i < 10; i++) { x.beginPath(); x.moveTo(10, 10 + i * 10); x.lineTo(290, 10 + i * 10); x.stroke(); }
+                x.fillStyle = '#F44336'; x.font = '900 24px Arial'; x.fillText('NO EXIT', 100, 65);
+                x.lineWidth = 4; x.strokeStyle = '#000'; x.strokeRect(0, 0, 300, 120);
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // BOSS OFFICE (SOUTH)
+            static cOffice(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
+                x.fillStyle = '#263238'; x.fillRect(0, 0, 400, 300); // Walls
+                x.fillStyle = 'rgba(179, 229, 252, 0.5)'; x.fillRect(50, 50, 300, 150); // Large Window
+                x.strokeStyle = '#000'; x.lineWidth = 6; x.strokeRect(0, 0, 400, 300); // Outline
+                // Silhouette
+                x.fillStyle = '#000'; x.beginPath(); x.rect(150, 120, 100, 10); x.fill(); // Desk Edge
+                x.beginPath(); x.ellipse(200, 100, 20, 30, 0, 0, Math.PI * 2); x.fill(); // Chair back
+                x.fillStyle = '#37474F'; x.fillRect(160, 200, 80, 100); x.strokeRect(160, 200, 80, 100); // Door
+                x.fillStyle = '#FFD700'; x.beginPath(); x.arc(230, 250, 5, 0, Math.PI * 2); x.fill(); // Door Knob
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            // DINING TABLE
+            static cDining(k) {
+                if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 160; c.height = 100; const x = c.getContext('2d');
+                x.fillStyle = '#5D4037'; x.roundRect(40, 10, 80, 80, 8); x.fill(); x.stroke(); // Table
+                x.fillStyle = '#8D6E63'; x.beginPath(); x.arc(20, 50, 15, 0, Math.PI * 2); x.fill(); x.stroke(); // Chair L
+                x.beginPath(); x.arc(140, 50, 15, 0, Math.PI * 2); x.fill(); x.stroke(); // Chair R
+                this.scene.textures.addCanvas(k, c);
+            }
+
+            static cT(k) { if (this.scene.textures.exists(k)) return; const c = document.createElement('canvas'); c.width = 80; c.height = 80; const x = c.getContext('2d'); x.fillStyle = '#5D4037'; x.beginPath(); x.arc(40, 40, 38, 0, 6.28); x.fill(); x.strokeStyle = '#3E2723'; x.lineWidth = 4; x.stroke(); this.scene.textures.addCanvas(k, c); }
+
+            // HUMANOID CHARACTER (Refined)
+            static cH(k, c) {
+                if (this.scene.textures.exists(k)) return;
+                const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 80; const ctx = canvas.getContext('2d');
+                const hex = c.toString(16).padStart(6, '0');
+
+                // Helper for shading
+                const color = (hex) => '#' + hex;
+
+                ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+
+                // LEGS
+                ctx.fillStyle = color(hex);
+                ctx.beginPath(); ctx.roundRect(16, 50, 12, 20, 4); ctx.fill(); ctx.stroke(); // L Leg
+                ctx.beginPath(); ctx.roundRect(36, 50, 12, 20, 4); ctx.fill(); ctx.stroke(); // R Leg
+
+                // BODY (Torso)
+                ctx.beginPath(); ctx.roundRect(14, 30, 36, 30, 6); ctx.fill(); ctx.stroke();
+
+                // HEAD
+                ctx.fillStyle = '#FFCCBC'; // Skin
+                ctx.beginPath(); ctx.arc(32, 20, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                // HAIR
+                ctx.fillStyle = '#3E2723';
+                ctx.beginPath(); ctx.arc(32, 20, 14, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                // ARMS
+                ctx.fillStyle = color(hex);
+                ctx.beginPath(); ctx.roundRect(4, 32, 10, 24, 4); ctx.fill(); ctx.stroke(); // L Arm
+                ctx.beginPath(); ctx.roundRect(50, 32, 10, 24, 4); ctx.fill(); ctx.stroke(); // R Arm
+
+                // GOGGLES
+                ctx.fillStyle = '#4FC3F7';
+                ctx.beginPath(); ctx.rect(22, 16, 20, 8); ctx.fill(); ctx.stroke();
+
+                // PLAYER ID (Only for player)
+                if (k === 'player') {
+                    // We don't draw text here, we'll add a Text object in the game. Texture is shared.
+                    // Actually let's just keep it pure sprite here.
+                }
+
+                this.scene.textures.addCanvas(k, canvas);
+            }
+        }
+
+        class ParticleManager {
+            constructor(scene) {
+                this.scene = scene;
+                this.dust = scene.add.particles(0, 0, 'dust', { scale: { start: 0.5, end: 0 }, alpha: { start: 0.5, end: 0 }, lifespan: 400, speed: 20, emitting: false });
+                this.sparks = scene.add.particles(0, 0, 'spark', { speed: { min: 50, max: 150 }, scale: { start: 1.5, end: 0 }, lifespan: 400, blendMode: 'ADD', quantity: 2, emitting: false });
+                this.dust.setDepth(5); this.sparks.setDepth(100);
+            }
+            emitDust(x, y) { this.dust.emitParticleAt(x, y + 20); }
+            emitSparks(x, y) { this.sparks.emitParticleAt(x, y); }
+        }
+
+        class Player extends Phaser.GameObjects.Container {
+            constructor(s, x, y) {
+                super(s, x, y); this.scene = s; s.add.existing(this); s.physics.world.enable(this);
+                this.body.setCircle(20, -20, -20).setCollideWorldBounds(true);
+                this.sprite = s.add.sprite(0, 0, 'player'); this.add(this.sprite);
+
+                this.lbl = s.add.text(0, -55, "MUHAMMED", {
+                    fontFamily: '"Press Start 2P", monospace', fontSize: '10px', color: '#FFFFFF', stroke: '#000000', strokeThickness: 3
+                }).setOrigin(0.5);
+                this.add(this.lbl);
+
+                // HELD ITEM
+                this.held = null;
+                this.heldVis = s.add.rectangle(0, -30, 40, 10, 0xFFFFFF).setStrokeStyle(2, 0x000000);
+                this.add(this.heldVis); this.heldVis.visible = false;
+
+                this.breath = s.tweens.add({ targets: this.sprite, scaleY: 1.05, duration: 800, yoyo: true, repeat: -1 });
+                this.stepTimer = 0;
+            }
+            grab(mId) {
+                this.held = mId;
+                const m = MATERIALS.find(x => x.id === mId);
+                this.heldVis.visible = true;
+                this.heldVis.fillColor = parseInt(m.c.replace('#', '0x'));
+                this.scene.floatText(this.x, this.y - 60, "ALINDI: " + m.n, "#FFF");
+            }
+            drop() { this.held = null; this.heldVis.visible = false; }
+
+            move(f, a, time) {
+                if (State.isPaused || State.inputBlocked || f < 0.1) {
+                    this.body.setVelocity(0);
+                    if (!this.breath.isPlaying()) { this.breath.resume(); this.sprite.rotation = 0; this.sprite.scaleX = 1; }
+                    return;
+                }
+                const speed = 280;
+                this.body.setVelocity(Math.cos(a) * speed, -Math.sin(a) * speed);
+                if (this.breath.isPlaying()) this.breath.pause();
+                this.sprite.scaleY = 1;
+                this.sprite.rotation = Math.sin(time * 0.015) * 0.15;
+                if (Math.abs(Math.cos(a)) > 0.1) this.sprite.setFlipX(Math.cos(a) < 0);
+                if (time > this.stepTimer) {
+                    this.scene.pm.emitDust(this.x, this.y);
+                    this.stepTimer = time + 300;
+                }
+            }
+        }
+
+        const W_NAMES = ["Ahmet", "Mehmet", "Mustafa", "Can", "Burak", "Emre", "Barış", "Yusuf", "Efe", "Murat", "Ömer", "Kerem", "İbrahim", "Halil", "Deniz"];
+
+        class Worker extends Phaser.GameObjects.Container {
+            constructor(s, x, y, k, m, id) {
+                super(s, x, y); this.scene = s; this.machine = m; this.id = id; s.add.existing(this);
+
+                this.name = W_NAMES[Math.floor(Math.random() * W_NAMES.length)];
+                this.failRate = 0.05;
+
+                this.sprite = s.add.sprite(0, 0, k); this.add(this.sprite);
+                this.err = s.add.text(0, -60, '!', { font: '900 32px Arial', color: '#F44336' }).setOrigin(0.5); this.add(this.err); this.err.visible = false;
+
+                this.lbl = s.add.text(0, -55, this.name, { fontFamily: '"Press Start 2P", monospace', fontSize: '10px', color: '#FFFFFF', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5);
+                this.add(this.lbl);
+
+                // HELD ITEM VISUAL
+                this.held = null;
+                this.heldVis = s.add.rectangle(0, -30, 40, 10, 0xFFFFFF).setStrokeStyle(2, 0x000000);
+                this.add(this.heldVis); this.heldVis.visible = false;
+
+                this.st = 'IDLE'; this.sp = 1.0;
+                this.targetShelf = null;
+                this.breath = s.tweens.add({ targets: this.sprite, scaleY: 1.05, duration: 800 + Math.random() * 200, yoyo: true, repeat: -1 });
+                this.stepTimer = 0; this.setDepth(50);
+                this._exactX = x; this._exactY = y;
+            }
+            setError() { this.st = 'ERR'; this.sprite.setTint(0xF44336); this.err.visible = true; this.lbl.text = "ERROR!"; this.sp = 1.0; if (this.breath.isPlaying()) this.breath.pause(); this.scene.cameras.main.shake(100, 0.005); }
+            boost() { this.sp = 2.0; this.scene.floatText(this.x, this.y - 40, "HIZLANDI (2x)!", "#00E676"); }
+            fix() { this.st = 'IDLE'; this.sprite.clearTint(); this.err.visible = false; this.lbl.text = this.name; if (!this.breath.isPlaying()) this.breath.resume(); }
+
+            preUpdate(t, d) {
+                if (State.isPaused || this.st === 'ERR') return;
+                const time = this.scene.time.now;
+
+                // --- AI STATE MACHINE ---
+                if (this.st === 'IDLE') {
+                    if (!this.breath.isPlaying()) { this.breath.resume(); this.sprite.rotation = 0; }
+                    if (Math.random() < 0.005) {
+                        this.st = 'READ';
+                        this.timer = time + 1000 + Math.random() * 1000;
+                    }
+                }
+                else if (this.st === 'READ') {
+                    if (time > this.timer) {
+                        const mats = MATERIALS;
+                        const targetMat = mats[Math.floor(Math.random() * mats.length)];
+                        if (!this.scene.shelves) { this.st = 'WORK'; return; }
+                        const shelf = this.scene.shelves.find(s => s.id === targetMat.id);
+                        if (shelf) {
+                            this.targetShelf = shelf;
+                            this.targetMatID = targetMat.id;
+                            this.st = 'FETCH_GO';
+                        } else { this.st = 'WORK'; }
+                    }
+                }
+                else if (this.st === 'FETCH_GO') {
+                    if (this.breath.isPlaying()) this.breath.pause();
+                    this.moveTo(this.targetShelf.x, this.targetShelf.y, time, () => {
+                        this.st = 'PICK';
+                        this.timer = time + 500;
+                    });
+                }
+                else if (this.st === 'PICK') {
+                    if (time > this.timer) {
+                        this.held = this.targetMatID;
+                        const matData = MATERIALS.find(m => m.id === this.held);
+                        this.heldVis.visible = true;
+                        this.heldVis.fillColor = parseInt(matData.c.replace('#', '0x'));
+                        this.st = 'FETCH_RETURN';
+                    }
+                }
+                else if (this.st === 'FETCH_RETURN') {
+                    this.moveTo(this.machine.x + 40, this.machine.y + 60, time, () => {
+                        this.st = 'WORK';
+                        this.held = null;
+                        this.heldVis.visible = false;
+                        this.targetShelf = null;
+                        this.sprite.rotation = 0; this.sprite.setFlipX(false);
+                    });
+                }
+                else if (this.st === 'WORK') {
+                    if (Math.random() < 0.2) this.scene.pm.emitSparks(this.machine.x, this.machine.y);
+                    if (Math.random() < 0.002) { if (Math.random() < this.failRate) { this.setError(); return; } }
+                    if (Math.random() < 0.006 * this.sp) { Economy.addIncome(50); this.scene.floatText(this.x, this.y, "+50", "#FFEB3B"); this.st = 'IDLE'; }
+                }
+                this.x = Math.floor(this._exactX); this.y = Math.floor(this._exactY);
+            }
+
+            moveTo(tx, ty, time, onComplete) {
+                const dx = tx - this._exactX, dy = ty - this._exactY, di = Math.sqrt(dx * dx + dy * dy);
+                if (di < 5) {
+                    onComplete();
+                } else {
+                    const vx = (dx / di) * 2.2 * this.sp;
+                    const vy = (dy / di) * 2.2 * this.sp;
+                    this._exactX += vx; this._exactY += vy;
+                    this.sprite.rotation = Math.sin(time * 0.015 * this.sp) * 0.15;
+                    if (Math.abs(dx) > 1) this.sprite.setFlipX(dx < 0);
+                    if (time > this.stepTimer) { this.scene.pm.emitDust(this.x, this.y); this.stepTimer = time + 300 / this.sp; }
+                }
+            }
+        }
+
+        class WorkshopScene extends Phaser.Scene {
+            constructor() { super('WorkshopScene'); }
+            create() {
+                AssetFactory.init(this);
+                // 1. VERTICAL MAP CONFIGURATION (2000x1600)
+                this.physics.world.setBounds(0, 0, 1600, 2000);
+                this.cameras.main.setBounds(0, 0, 1600, 2000).setBackgroundColor('#121212');
+                this.add.tileSprite(0, 0, 1600, 2000, 'floor').setOrigin(0).setDepth(0);
+
+                // PLAYER SPAWN (Moved Up)
+                this.p = new Player(this, 800, 1400).setDepth(60);
+                this.cameras.main.startFollow(this.p, true, 0.1, 0.1);
+
+                // 2. STATIC STRUCTURES & PROPS
+                this.add.image(800, 60, 'door').setDepth(10); // North Exit Door
+                this.add.image(800, 1850, 'office').setDepth(10); // South Boss Office
+                this.table = this.physics.add.image(400, 1750, 'dining').setImmovable(true).setDepth(10); // Dining Table (South-Left)
+                this.cnc = this.physics.add.image(800, 500, 'machine').setImmovable(true).setDepth(10); // CNC Machine (Top Center)
+
+                // SHELVES (Logistics)
+                this.shelves = [];
+                // 1. MDF (Top-Left)
+                this.addShelf(200, 200, 'mdf');
+                // 2. Sunta (Top-Right)
+                this.addShelf(1400, 200, 'sunta');
+                // 3. Poly (Mid-Left)
+                this.addShelf(200, 1400, 'poly');
+                // 4. Solid (Mid-Right)
+                this.addShelf(1400, 1400, 'solid');
+                // 5. Kestamit (Bottom-Right)
+                this.addShelf(1200, 1800, 'kest');
+
+                // Wall Cabinets (Left & Right)
+                for (let i = 0; i < 4; i++) {
+                    this.add.image(50, 500 + i * 300, 'cabinet').setDepth(10);
+                    this.add.image(1550, 500 + i * 300, 'cabinet').setDepth(10).setFlipX(true);
+                }
+
+                this.pm = new ParticleManager(this); // Init Particle Manager
+
+                // 3. STRUCTURED SOCKET GRID & HAZARD FLOOR
+                this.zones = []; this.workers = [];
+                // Reset sockets if upgrading from old layout or empty
+                if (State.sockets.length === 0 || State.sockets.length !== 10) {
+                    State.sockets = [];
+                    // Left Wall (x=200, y=400..1200)
+                    for (let i = 0; i < 5; i++) State.sockets.push({ x: 200, y: 400 + (i * 250), state: 0, id: i });
+                    // Right Wall (x=1400, y=400..1200)
+                    for (let i = 0; i < 5; i++) State.sockets.push({ x: 1400, y: 400 + (i * 250), state: 0, id: i + 5 });
+                }
+
+                State.sockets.forEach(s => {
+                    // Hazard Zone (Floor)
+                    this.add.image(s.x, s.y + 40, 'hazard').setDepth(5).setAlpha(0.8);
+
+                    // Clutter Generation (Random)
+                    if (Math.random() < 0.5) this.add.image(s.x + (Math.random() * 80 - 40), s.y + 80 + (Math.random() * 40), 'scrap').setDepth(9).setRotation(Math.random() * 0.5 - 0.25);
+                    if (Math.random() < 0.5) this.add.image(s.x + (Math.random() * 80 - 40), s.y + 80 + (Math.random() * 40), 'sawdust').setDepth(8).setRotation(Math.random() * 6);
+
+                    // Zone & Worker spawning
+                    const z = this.add.zone(s.x, s.y, 120, 120);
+                    this.zones.push({ z: z, d: s });
+                    if (s.state >= 2) this.spawnW(s);
+                });
+
+
+
+                // Colliders
+                this.physics.add.collider(this.p, this.table);
+                this.physics.add.collider(this.p, this.cnc);
+
+                // 5. FOG OF WAR
+                this.fog = this.make.renderTexture({ width: 1600, height: 2000 }, false).setDepth(1000);
+
+                // Controls & UI
+                this.joy = { f: 0, a: 0 };
+                nipplejs.create({ zone: document.getElementById('joystick-wrapper'), mode: 'static', position: { left: '50%', top: '50%' }, color: 'white' })
+                    .on('move', (e, d) => { this.joy.f = Math.min(d.force, 2); this.joy.a = d.angle.radian })
+                    .on('end', () => this.joy.f = 0);
+
+                this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tick() });
+                this.setupUI();
+                updateHUD(); State.isPaused = false;
+            }
+
+
+
+            // Cleaned up method
+            resolveScold(opt) {
+                const w = this.aw;
+                this.aw = null;
+                document.getElementById('scold-modal').style.display = 'none';
+
+                if (opt === 'A') {
+                    // Option A: "Daha dikkatli olalım"
+                    this.floatText(w.x, w.y, "Tamam Usta", "#FFFF00");
+                    w.fix();
+                    w.sp = 1.0;
+                }
+                else if (opt === 'B') {
+                    // Option B: "Gözüm üzerinde"
+                    this.floatText(w.x, w.y, "Anlaşıldı", "#FFA500");
+                    w.fix();
+                    w.sp = 1.0;
+                }
+                else if (opt === 'C') {
+                    // Option C: Hard Insult
+                    if (Math.random() < 0.10) {
+                        this.workerResign(w);
+                    } else {
+                        this.floatText(w.x, w.y, "ÖZÜR DİLERİM!", "#00E676");
+                        w.fix();
+                        w.boost();
+                    }
+                }
+            }
+
+            addShelf(x, y, id) {
+                const s = this.physics.add.image(x, y, 'shelf_' + id).setImmovable(true).setDepth(10);
+                this.shelves.push({ id: id, x: x, y: y, s: s });
+                this.physics.add.collider(this.p, s);
+
+                // SHELF LABEL (Anti-Jitter)
+                const mData = MATERIALS.find(m => m.id === id);
+                const labelText = mData ? mData.n : id.toUpperCase();
+
+                // Using Math.floor for anti-jitter
+                const tx = Math.floor(x);
+                const ty = Math.floor(y - 50);
+
+                this.add.text(tx, ty, labelText, {
+                    fontFamily: '"Press Start 2P", monospace',
+                    fontSize: '10px',
+                    color: '#FFFFA0', // Light Yellow
+                    stroke: '#000000',
+                    strokeThickness: 3
+                }).setOrigin(0.5).setDepth(11); // On top of shelf
+            }
+
+            workerResign(w) {
+                this.floatText(w.x, w.y, "İSTİFA EDİYORUM!", "#F44336");
+                Economy.addPenalty(10000); // Lawsuit Cost
+                // Remove worker
+                this.workers = this.workers.filter(x => x !== w);
+                w.destroy();
+
+                // Update socket state to empty (or bought but empty)
+                // Actually if they resign, the machine stays? Yes. 
+                // But we need to reset socket to state 2 (Machine present, No worker).
+                // My socket logic: state 0(Dark), 1(Lit), 2(Machine+Worker).
+                // To represent "Machine but no worker", I might need a new state or just remove the worker logic but keep the machine sprite.
+                // However, current simple logic ties Machine+Worker to state 2.
+                // For simplicity, let's just downgrade to State 1 (Have light) -> User must buy machine again? 
+                // No, that's too harsh (-5000). 
+                // Let's just say user has to re-hire (-5000 is machine+worker package).
+                // Creating a simplified re-hire logic is complex for this step.
+                // Let's effectively downgrade to State 1. The machine goes with them (they stole it? or sold it for damages?). 
+                // "Davayı kazandı ve tazminat olarak makineye el koydu" -> Lore compatible.
+                State.sockets.find(s => s.id === w.id).state = 1;
+                if (w.machine) w.machine.destroy();
+
+                document.getElementById('lawsuit-modal').style.display = 'flex';
+                State.isPaused = true;
+            }
+
+            update(t, d) {
+
+                this.p.move(this.joy.f, this.joy.a, this.time.now); this.workers.forEach(w => w.preUpdate(t, d));
+                this.fog.clear().fill(0x000000, 0.96).beginDraw();
+                // Add Door/Office/Table to light sources if needed, otherwise just machines/player
+                [this.p, this.cnc, ...State.sockets.filter(s => s.state > 0)].forEach(o => this.fog.batchDraw('light_grad', o.x - 140, o.y - 140, 0, 0, 0, 0, 1.8, 1.8, 0, 0, false, Phaser.BlendModes.ERASE));
+                // Ambient light near office/exit
+                this.fog.batchDraw('light_grad', 800 - 140, 60 - 140, 0, 0, 0, 0, 1.5, 1.5, 0, 0, false, Phaser.BlendModes.ERASE);
+                this.fog.batchDraw('light_grad', 800 - 140, 1850 - 140, 0, 0, 0, 0, 2.0, 2.0, 0, 0, false, Phaser.BlendModes.ERASE);
+                this.fog.endDraw();
+                this.checkProx(); this.tutUpdate();
+            }
+            tutUpdate() {
+                const t = document.getElementById('tutorial-pop');
+                if (State.day === 1 && State.tutorialStep === 0) {
+                    const p = this.cameras.main.getWorldPoint(this.cnc.x, this.cnc.y);
+                    t.style.display = 'flex'; t.innerText = "MAKİNEYİ KULLAN ➔"; t.style.left = '50%'; t.style.top = '20%';
+                } else if (State.day === 1 && State.tutorialStep === 1 && State.money >= 100) {
+                    t.style.display = 'flex'; t.innerText = "IŞIK SATIN AL (100TL)"; t.style.left = '50%'; t.style.top = '20%';
+                } else t.style.display = 'none';
+            }
+            checkProx() {
+                if (State.isPaused) return;
+                let n = null, m = 140;
+                this.workers.forEach(w => { if (w.st === 'ERR') { const d = Phaser.Math.Distance.Between(this.p.x, this.p.y, w.x, w.y); if (d < m) { n = { t: 'ERR', l: 'FIRÇA AT', o: w }; m = d; } } });
+                if (!n) {
+                    this.zones.forEach(z => { const d = Phaser.Math.Distance.Between(this.p.x, this.p.y, z.z.x, z.z.y); if (d < m) { if (z.d.state === 0) n = { t: 'L', l: 'IŞIK TAK -100', d: z.d }; else if (z.d.state === 1) n = { t: 'M', l: 'MAKİNE -5K', d: z.d }; m = d; } });
+                    const dc = Phaser.Math.Distance.Between(this.p.x, this.p.y, this.cnc.x, this.cnc.y); if (dc < m) { n = { t: 'CNC', l: 'PANEL' }; m = dc; }
+                    const dt = Phaser.Math.Distance.Between(this.p.x, this.p.y, this.table.x, this.table.y); if (dt < m) { n = { t: 'FOOD', l: 'YE -400' }; m = dt; }
+
+                    // SHELF INTERACTION
+                    this.shelves.forEach(s => {
+                        const d = Phaser.Math.Distance.Between(this.p.x, this.p.y, s.x, s.y);
+                        if (d < 100) {
+                            if (this.p.held === s.id) n = { t: 'SHELF_DROP', l: 'BIRAK', o: s }; // Drop back to shelf
+                            else n = { t: 'SHELF', l: 'AL: ' + s.id.toUpperCase(), o: s }; // Pick up
+                            m = d;
+                        }
+                    });
+                }
+                const b = document.getElementById('action-btn');
+                if (n) {
+                    b.style.display = 'flex'; b.innerText = n.l; this.cur = n;
+                    // Fix for action button listener not updating correctly
+                    b.onclick = () => {
+                        if (this.cur.t === 'ERR') { this.scold(this.cur.o); }
+                        else if (this.cur.t === 'L') { if (State.money >= 100) { Economy.addExpense(100); this.cur.d.state = 1; SoundManager.playClick(); if (State.tutorialStep === 1) State.tutorialStep = 2; } else SoundManager.playError(); }
+                        else if (this.cur.t === 'M') { if (State.money >= 5000) { Economy.addExpense(5000); this.cur.d.state = 2; this.spawnW(this.cur.d); SoundManager.playClick(); } else SoundManager.playError(); }
+                        else if (this.cur.t === 'CNC') { this.openCNC(); }
+                        else if (this.cur.t === 'FOOD') { if (State.money >= 400) { Economy.addExpense(400); State.hunger = Math.min(100, State.hunger + 40); SoundManager.playEating(); updateHUD(); } else SoundManager.playError(); }
+                        else if (this.cur.t === 'SHELF') { this.p.grab(this.cur.o.id); SoundManager.playClick(); }
+                        else if (this.cur.t === 'SHELF_DROP') { this.p.drop(); SoundManager.playClick(); }
+                    }
+                } else { b.style.display = 'none'; this.cur = null; b.onclick = null; }
+            }
+            spawnW(s) { const m = this.physics.add.image(s.x, s.y, 'machine').setImmovable(true).setDepth(10); this.physics.add.collider(this.p, m); const k = ['worker_1', 'worker_2', 'worker_3']; const w = new Worker(this, s.x - 60, s.y + 60, k[s.id % 3], m, s.id); this.workers.push(w); s.mr = m; s.wr = w; }
+            setupUI() {
+                const e = id => document.getElementById(id);
+                // Updated Action Handler Wrapper
+                e('action-btn').onclick = () => {
+                    if (this.cur) {
+                        const t = this.cur.t;
+                        if (t === 'CNC') this.openCNC();
+                        else if (t === 'FOOD') this.eat();
+                        else if (t === 'L') this.light(this.cur.d);
+                        else if (t === 'M') this.buy(this.cur.d);
+                        else if (t === 'ERR') this.scold(this.cur.o);
+                        else if (t === 'SHELF') { this.p.grab(this.cur.o.id); SoundManager.playClick(); }
+                        else if (t === 'SHELF_DROP') { this.p.drop(); SoundManager.playClick(); }
+                    }
+                };
+                e('btn-close').onclick = () => {
+                    e('cnc-modal').style.display = 'none';
+                    State.isPaused = false;
+                    State.inputBlocked = false;
+                };
+                e('btn-start').onclick = () => this.vJob();
+
+                // ESC Key Listener for CNC Modal
+                this.input.keyboard.on('keydown-ESC', () => {
+                    if (e('cnc-modal').style.display === 'flex') {
+                        e('cnc-modal').style.display = 'none';
+                        State.isPaused = false;
+                        State.inputBlocked = false;
+                    }
+                });
+
+                // Advanced Scold Handlers
+                e('btn-scold-close').onclick = () => e('scold-modal').style.display = 'none';
+                e('btn-opt-a').onclick = () => this.resolveScold('A'); // Green
+                e('btn-opt-b').onclick = () => this.resolveScold('B'); // Orange
+                e('btn-opt-c').onclick = () => this.resolveScold('C'); // Red
+
+                e('btn-pay-law').onclick = () => { e('lawsuit-modal').style.display = 'none'; Economy.addPenalty(10000); State.isPaused = false; }; e('btn-next-day').onclick = () => this.newDay(); e('mute-btn').onclick = () => SoundManager.toggle();
+            }
+
+            openCNC() {
+                this.joy.f = 0;
+                document.getElementById('cnc-modal').style.display = 'flex';
+
+                // PERSISTENT JOB SYSTEM
+                // Only generate new job if none exists
+                if (!State.job) {
+                    const tm = Math.min(4, 1 + Math.floor(State.reputation / 15));
+                    const tr = Phaser.Math.Between(1, tm);
+                    const c = ClientDB['t' + tr][Phaser.Math.Between(0, 4)];
+
+                    // Select Material from Database
+                    const matObj = MATERIALS[Phaser.Math.Between(0, MATERIALS.length - 1)];
+                    const mt = matObj.n;
+                    const mtId = matObj.id;
+
+                    const x = Phaser.Math.Between(2, 10) * 100, y = Phaser.Math.Between(2, 10) * 100, z = 18;
+                    const rw = 100 + (tr * 50) + Math.floor(x * y / 10000 * tr * 5);
+
+                    State.job = { c, mt, mtId, x, y, z, rw, tr };
+                }
+
+                // Always refresh UI with current job details
+                const j = State.job;
+                const s = document.getElementById('job-screen');
+
+                // Warning if correct material not held
+                let warn = "";
+                if (this.p.held !== j.mtId) warn = `<br><span style="color:#F44336; font-size:12px;">MALZEME EKSİK: ${j.mt}</span>`;
+                else warn = `<br><span style="color:#00E676; font-size:12px;">MALZEME HAZIR</span>`;
+
+                s.innerHTML = `<span style="color:#FFF">${j.c}</span>\n${j.mt}\n${j.x}x${j.y}x${j.z}mm\n<span style="color:#FFD700;font-size:16px;">${j.rw} TL</span>${warn}`;
+
+                const sl = document.getElementById('inp-mat');
+                sl.innerHTML = '';
+                MATERIALS.forEach(m => { const o = document.createElement('option'); o.value = m.n; o.innerText = m.n; sl.appendChild(o) });
+
+                State.inputBlocked = true;
+            }
+
+            vJob() {
+                // Validate Material
+                const j = State.job;
+                if (this.p.held !== j.mtId) {
+                    this.cameras.main.shake(100, 0.01);
+                    SoundManager.playError();
+                    this.floatText(this.p.x, this.p.y, "YANLIŞ MALZEME!", "#F44336");
+                    return; // Prevent start
+                }
+
+                document.getElementById('cnc-modal').style.display = 'none'; SoundManager.startMotor();
+                // Drop material
+                this.p.drop();
+
+                const tm = this.time.addEvent({ delay: 50, loop: true, callback: () => this.pm.emitSparks(this.cnc.x, this.cnc.y) });
+                this.time.delayedCall(2500, () => {
+                    tm.remove(); SoundManager.stopMotor(); State.inputBlocked = false; // Unblock inputs
+                    const id = k => document.getElementById(k).value;
+                    if (id('inp-mat') === j.mt && parseInt(id('inp-x')) === j.x && parseInt(id('inp-y')) === j.y) {
+                        Economy.addIncome(j.rw); Economy.addRep(1);
+                        this.floatText(this.p.x, this.p.y, "+" + j.rw + " TL", "#00E676");
+                        State.job = null; // JOB DONE - CLEAR FOR NEXT
+                        if (State.day === 1 && State.tutorialStep === 0) State.tutorialStep = 1;
+                    }
+                    else {
+                        this.cameras.main.shake(200, 0.02); SoundManager.playError();
+                        this.floatText(this.p.x, this.p.y, "HATALI KESİM", "#F44336");
+                    }
+                });
+            }
+
+            // Replaced by resolveScold
+            scold(w) { this.aw = w; document.getElementById('scold-modal').style.display = 'flex'; }
+            // resScold - Deprecated/Removed in favor of resolveScold
+
+            light(d) { if (State.money >= 100) { Economy.addExpense(100); d.state = 1; SoundManager.playClick(); if (State.day === 1 && State.tutorialStep === 1) State.tutorialStep = 2; } else SoundManager.playError(); }
+            buy(d) { if (State.money >= 5000) { Economy.addExpense(5000); d.state = 2; this.spawnW(d); SoundManager.playClick(); } else SoundManager.playError(); }
+            eat() { if (State.money >= 400) { Economy.addExpense(400); State.hunger = 100; SoundManager.playEating(); } else SoundManager.playError(); }
+            newDay() { State.day++; State.time = 480; State.stats = { income: 0, expense: 0, penalty: 0 }; State.hunger = 100; document.getElementById('report-modal').style.display = 'none'; State.isPaused = false; this.cameras.main.flash(500); }
+            tick() { if (State.isPaused) return; State.time++; if (State.time % 20 === 0) State.hunger--; updateHUD(); if (State.time >= 1080) this.eod(); }
+            eod() { State.isPaused = true; if (State.money < -20000) { document.getElementById('bankrupt-modal').style.display = 'flex'; SaveSystem.reset(); } else { document.getElementById('rep-inc').innerText = '+' + State.stats.income; document.getElementById('rep-exp').innerText = '-' + State.stats.expense; document.getElementById('rep-pen').innerText = '-' + State.stats.penalty; document.getElementById('rep-net').innerText = State.money + " TL"; document.getElementById('report-modal').style.display = 'flex'; SaveSystem.save(); } }
+            floatText(x, y, t, c) { const el = document.createElement('div'); el.className = 'float-text'; el.innerText = t; el.style.color = c; el.style.left = (x - this.cameras.main.scrollX) + 'px'; el.style.top = (y - this.cameras.main.scrollY) + 'px'; document.getElementById('float-container').appendChild(el); setTimeout(() => el.remove(), 1200); }
+        }
+
+        // --- GAME START ---
+        const start = () => { document.getElementById('main-menu').style.display = 'none'; SoundManager.init(); SoundManager.resume(); if (!SaveSystem.load()) { console.log('New Game'); } new Phaser.Game({ type: Phaser.AUTO, scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight }, physics: { default: 'arcade' }, backgroundColor: '#000', render: { roundPixels: true }, scene: WorkshopScene }); };
+        document.getElementById('btn-play').onclick = start;
+        document.getElementById('btn-reset-save').onclick = () => SaveSystem.reset();
+        document.getElementById('btn-restart').onclick = () => location.reload();
+    </script>
+</body>
+
+</html>
